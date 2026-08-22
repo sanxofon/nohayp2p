@@ -400,14 +400,21 @@ class RoomUI extends Dialog {
         this.$btn.removeAttribute('hidden');
         this.$btn.addEventListener('click', e => {
             e.preventDefault();
-            this._onClick();
+            this._open();
         });
         this.$el.querySelector('#copyRoomLink').addEventListener('click', e => this._copy());
         this.$el.querySelector('#leaveRoom').addEventListener('click', e => this._leave());
+        this.$el.querySelector('#createRoom').addEventListener('click', e => this._join(this._generateCode()));
+        this.$input = this.$el.querySelector('#roomCodeInput');
+        this.$el.querySelector('#joinRoom').addEventListener('click', e => this._join(this.$input.value));
+        this.$input.addEventListener('keydown', e => {
+            if (e.key === 'Enter') this._join(this.$input.value);
+        });
         // after creating a room we reload with the hash set; show the link once
         if (this._room() && sessionStorage.getItem('nohayp2p-room-created')) {
             sessionStorage.removeItem('nohayp2p-room-created');
-            this._showLink();
+            this._open();
+            this._copy();
         }
     }
 
@@ -420,22 +427,29 @@ class RoomUI extends Dialog {
         return location.origin + location.pathname + '#room=' + this._room();
     }
 
-    _onClick() {
-        if (this._room()) {
-            this._showLink();
-            return;
+    _open() {
+        const inRoom = !!this._room();
+        this.$el.querySelector('#roomActive').hidden = !inRoom;
+        this.$el.querySelector('#roomJoin').hidden = inRoom;
+        if (inRoom) {
+            this.$el.querySelector('#roomLink').textContent = this._link();
+        } else {
+            this.$input.value = '';
         }
-        // create a room: set the hash and reload; the peer id survives in
-        // localStorage, so the identity is kept across the reload
-        sessionStorage.setItem('nohayp2p-room-created', '1');
-        location.hash = 'room=' + this._generateCode();
-        location.reload();
+        this.show();
     }
 
-    _showLink() {
-        this.$el.querySelector('#roomLink').textContent = this._link();
-        this.show();
-        this._copy();
+    _join(code) {
+        code = (code || '').trim().toLowerCase();
+        if (!/^[a-z0-9-]{6,64}$/.test(code)) {
+            Events.fire('notify-user', 'Clave no válida: 6-64 letras, números o guiones');
+            return;
+        }
+        // join the room via the URL hash and reload; the peer id survives in
+        // localStorage, so the identity is kept across the reload
+        sessionStorage.setItem('nohayp2p-room-created', '1');
+        location.hash = 'room=' + code;
+        location.reload();
     }
 
     _copy() {

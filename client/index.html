@@ -127,12 +127,25 @@
         <x-background class="full center">
             <x-paper shadow="2">
                 <h3>Sala por internet</h3>
-                <div class="font-body2">Cualquiera que abra este enlace entra en tu sala, esté donde esté:</div>
-                <div class="font-subheading" id="roomLink" style="word-break: break-all"></div>
-                <div class="row-reverse">
-                    <button class="button" id="copyRoomLink" autofocus>Copiar enlace</button>
-                    <button class="button" id="leaveRoom">Salir de la sala</button>
-                    <a class="button" close>Cerrar</a>
+                <!-- already in a room -->
+                <div id="roomActive" hidden>
+                    <div class="font-body2">Cualquiera que abra este enlace entra en tu sala, esté donde esté:</div>
+                    <div class="font-subheading" id="roomLink" style="word-break: break-all"></div>
+                    <div class="row-reverse">
+                        <button class="button" id="copyRoomLink" autofocus>Copiar enlace</button>
+                        <button class="button" id="leaveRoom">Salir de la sala</button>
+                        <a class="button" close>Cerrar</a>
+                    </div>
+                </div>
+                <!-- not in a room: create one or join with a code -->
+                <div id="roomJoin" hidden>
+                    <div class="font-body2">Crea una sala y comparte el enlace, o únete a una escribiendo su clave:</div>
+                    <input type="text" class="textarea" id="roomCodeInput" placeholder="Clave de la sala" autocomplete="off" autocapitalize="none" spellcheck="false" style="width: 100%">
+                    <div class="row-reverse">
+                        <button class="button" id="createRoom">Crear sala</button>
+                        <button class="button" id="joinRoom">Unirse</button>
+                        <a class="button" close>Cerrar</a>
+                    </div>
                 </div>
             </x-paper>
         </x-background>

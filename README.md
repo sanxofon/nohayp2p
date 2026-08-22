@@ -28,4 +28,4 @@ También puedes enviarte archivos a ti mismo entre tus propios dispositivos: abr
 
 - Ambos dispositivos deben estar **conectados a internet** y abrir la aplicación al mismo tiempo.
 - Si un dispositivo no aparece, recarga la página en ambos.
-- Los dispositivos en la misma red se ven automáticamente. Para compartir con alguien en **otra red** (p. ej. un móvil con datos y un PC en casa), toca el **botón de enlace** (arriba a la derecha) y envía la URL por WhatsApp, correo, etc. — quien la abra entrará en tu sala.
+- Los dispositivos en la misma red se ven automáticamente. Para compartir con alguien en **otra red** (p. ej. un móvil con datos y un PC en casa), toca el **botón de enlace** (arriba a la derecha) y crea una sala: comparte la URL por WhatsApp, correo, etc., o simplemente dile la clave — la otra persona pulsa el mismo botón, la escribe en "Clave de la sala" y toca **Unirse**.
