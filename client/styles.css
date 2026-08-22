@@ -409,13 +409,13 @@ x-dialog a {
     padding: 0 16px;
     box-sizing: border-box;
     min-height: 36px;
-    min-width: 100px;
+    min-width: 50px;
     font-size: 14px;
     line-height: 24px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
+    font-weight: 400;
+    /* letter-spacing: 0.12em; */
     text-transform: uppercase;
-    white-space: nowrap;
+    /* white-space: nowrap; */
     cursor: pointer;
     user-select: none;
     background: inherit;
