@@ -1,0 +1,16 @@
+# Generales
+node_modules
+.wrangler
+.DS_Store
+fqdn.env
+/docker/certs
+*.pdf
+# Para github
+worker/
+server/
+docker/
+docker-compose.yml
+docs/
+.vscode/
+README_full.md
+AGENTS.md
