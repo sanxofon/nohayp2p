@@ -59,34 +59,32 @@
     <!-- Peers -->
     <x-peers class="center"></x-peers>
     <x-no-peers>
-        <h2>Open NoHayP2P on other devices to send files</h2>
+        <h2>Abre esta página en otros dispositivos para enviar archivos</h2>
     </x-no-peers>
-    <x-instructions desktop="Click to send files or right click to send a message" mobile="Tap to send files or long tap to send a message"></x-instructions>
+    <x-instructions desktop="Click para enviar archivos o click derecho para enviar un mensaje" mobile="Tap para enviar archivos o long tap para enviar un mensaje"></x-instructions>
     <!-- Footer -->
     <footer class="column">
-        <svg class="icon logo">
-            <use xlink:href="#wifi-tethering" />
-        </svg>
-        <div id="displayName" placeholder="The easiest way to transfer data across devices"></div>
-        <div class="font-body2">You can be discovered by everyone on this network</div>
+        <img src="images/android-chrome-512x512.png" alt="NoHayP2P Logo" width="128" height="128">
+        <div id="displayName" placeholder="Transfiere archivos P2P"></div>
+        <div class="font-body2">Cualquiera en esta red te puede descubrir</div>
     </footer>
     <!-- Receive Dialog -->
     <x-dialog id="receiveDialog">
         <x-background class="full center">
             <x-paper shadow="2">
-                <h3>File Received</h3>
-                <div class="font-subheading" id="fileName">Filename</div>
+                <h3>Archivo recibido</h3>
+                <div class="font-subheading" id="fileName">Archivo</div>
                 <div class="font-body2" id="fileSize"></div>
                 <div class='preview' style="visibility: hidden;">
                     <img id='img-preview' src="">
                 </div>
                 <div class="row">
-                    <label for="autoDownload" class="grow">Ask to save each file before downloading</label>
+                    <label for="autoDownload" class="grow">Pide confirmación antes de cada descarga</label>
                     <input type="checkbox" id="autoDownload" checked="">
                 </div>
                 <div class="row-reverse">
-                    <a class="button" close id="download" title="Download File" autofocus>Save</a>
-                    <button class="button" close>Ignore</button>
+                    <a class="button" close id="download" title="Download File" autofocus>Guardar</a>
+                    <button class="button" close>Ignorar</button>
                 </div>
             </x-paper>
         </x-background>
@@ -96,11 +94,11 @@
         <form action="#">
             <x-background class="full center">
                 <x-paper shadow="2">
-                    <h3>Send a Message</h3>
-                    <div id="textInput" class="textarea" role="textbox" placeholder="Send a message" autocomplete="off" autofocus contenteditable></div>
+                    <h3>Enviar un mensaje</h3>
+                    <div id="textInput" class="textarea" role="textbox" placeholder="Enviar un mensaje" autocomplete="off" autofocus contenteditable></div>
                     <div class="row-reverse">
-                        <button class="button" type="submit" close>Send</button>
-                        <a class="button" close>Cancel</a>
+                        <button class="button" type="submit" close>Enviar</button>
+                        <a class="button" close>Cancelar</a>
                     </div>
                 </x-paper>
             </x-background>
@@ -110,18 +108,18 @@
     <x-dialog id="receiveTextDialog">
         <x-background class="full center">
             <x-paper shadow="2">
-                <h3>Message Received</h3>
+                <h3>Mensaje recibido</h3>
                 <div class="font-subheading" id="text"></div>
                 <div class="row-reverse">
-                    <button class="button" id="copy" close autofocus>Copy</button>
-                    <button class="button" close>Close</button>
+                    <button class="button" id="copy" close autofocus>Copiar</button>
+                    <button class="button" close>Cerrar</button>
                 </div>
             </x-paper>
         </x-background>
     </x-dialog>
     <!-- Toast -->
     <div class="toast-container full center">
-        <x-toast class="row" shadow="1" id="toast">File Transfer Completed</x-toast>
+        <x-toast class="row" shadow="1" id="toast">Transferencia de archivo completada</x-toast>
     </div>
     <!-- About Page -->
     <x-about id="about" class="full center column">
@@ -133,16 +131,9 @@
                     </svg>
                 </a>
             </header>
-            <svg class="icon logo">
-                <use xlink:href="#wifi-tethering" />
-            </svg>
-            <h1>NoHayP2P</h1>
-            <div class="font-subheading">The easiest way to transfer files across devices</div>
             <div class="row">
                 <a class="icon-button" target="_blank" href="https://github.com/sanxofon/nohayp2p" title="NoHayP2P on Github" rel="noreferrer">
-                    <svg class="icon">
-                        <use xlink:href="#github" />
-                    </svg>
+                    <img src="images/android-chrome-512x512.png" alt="Github" width="512" height="512">
                 </a>
             </div>
         </section>
