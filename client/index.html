@@ -55,6 +55,11 @@
                 <use xlink:href="#homescreen" />
             </svg>
         </a>
+        <a href="#" id="share-room" class="icon-button" title="Compartir por internet" hidden>
+            <svg class="icon">
+                <use xlink:href="#link" />
+            </svg>
+        </a>
     </header>
     <!-- Peers -->
     <x-peers class="center"></x-peers>
@@ -117,6 +122,21 @@
             </x-paper>
         </x-background>
     </x-dialog>
+    <!-- Room Dialog -->
+    <x-dialog id="roomDialog">
+        <x-background class="full center">
+            <x-paper shadow="2">
+                <h3>Sala por internet</h3>
+                <div class="font-body2">Cualquiera que abra este enlace entra en tu sala, esté donde esté:</div>
+                <div class="font-subheading" id="roomLink" style="word-break: break-all"></div>
+                <div class="row-reverse">
+                    <button class="button" id="copyRoomLink" autofocus>Copiar enlace</button>
+                    <button class="button" id="leaveRoom">Salir de la sala</button>
+                    <a class="button" close>Cerrar</a>
+                </div>
+            </x-paper>
+        </x-background>
+    </x-dialog>
     <!-- Toast -->
     <div class="toast-container full center">
         <x-toast class="row" shadow="1" id="toast">Transferencia de archivo completada</x-toast>
@@ -141,6 +161,10 @@
     </x-about>
     <!-- SVG Icon Library -->
     <svg style="display: none;">
+        <symbol id=link viewBox="0 0 24 24">
+            <path d="M0 0h24v24H0z" fill="none" />
+            <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z" />
+        </symbol>
         <symbol id=wifi-tethering viewBox="0 0 24 24">
             <path d="M12 11c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 2c0-3.31-2.69-6-6-6s-6 2.69-6 6c0 2.22 1.21 4.15 3 5.19l1-1.74c-1.19-.7-2-1.97-2-3.45 0-2.21 1.79-4 4-4s4 1.79 4 4c0 1.48-.81 2.75-2 3.45l1 1.74c1.79-1.04 3-2.97 3-5.19zM12 3C6.48 3 2 7.48 2 13c0 3.7 2.01 6.92 4.99 8.65l1-1.73C5.61 18.53 4 15.96 4 13c0-4.42 3.58-8 8-8s8 3.58 8 8c0 2.96-1.61 5.53-4 6.92l1 1.73c2.99-1.73 5-4.95 5-8.65 0-5.52-4.48-10-10-10z"></path>
         </symbol>

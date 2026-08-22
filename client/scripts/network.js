@@ -70,9 +70,14 @@ class ServerConnection {
             const protocol = location.protocol.startsWith('https') ? 'wss' : 'ws';
             url = protocol + '://' + location.host + location.pathname + 'server' + webrtc;
         }
+        const params = [];
         // resume the server-issued peer id if we have one
         const peerId = localStorage.getItem('nohayp2p-peerid');
-        if (peerId) url += '?peerId=' + encodeURIComponent(peerId);
+        if (peerId) params.push('peerId=' + encodeURIComponent(peerId));
+        // a #room= code in the URL joins a named room (works across networks)
+        const room = location.hash.match(/room=([a-z0-9-]{6,64})/i);
+        if (room) params.push('room=' + encodeURIComponent(room[1].toLowerCase()));
+        if (params.length) url += '?' + params.join('&');
         return url;
     }
 

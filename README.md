@@ -19,6 +19,7 @@ También puedes enviarte archivos a ti mismo entre tus propios dispositivos: abr
 
 - Envía cualquier tipo de archivo: fotos, vídeos, PDFs, documentos…
 - Mensajes de texto instantáneos entre dispositivos.
+- Salas por enlace: comparte archivos también con dispositivos en otras redes o ciudades.
 - Las transferencias van cifradas y directas entre tus dispositivos.
 - Se puede instalar como app (PWA) desde el menú del navegador: "Añadir a pantalla de inicio".
 - Sin cuentas, sin configuración, sin líos.
@@ -27,4 +28,4 @@ También puedes enviarte archivos a ti mismo entre tus propios dispositivos: abr
 
 - Ambos dispositivos deben estar **conectados a internet** y abrir la aplicación al mismo tiempo.
 - Si un dispositivo no aparece, recarga la página en ambos.
-- Para compartir entre dispositivos de redes distintas (p. ej. móvil con datos y PC con Wi-Fi), asegúrate de que ambos salen a internet desde la misma conexión — la app está pensada para dispositivos cercanos.
+- Los dispositivos en la misma red se ven automáticamente. Para compartir con alguien en **otra red** (p. ej. un móvil con datos y un PC en casa), toca el **botón de enlace** (arriba a la derecha) y envía la URL por WhatsApp, correo, etc. — quien la abra entrará en tu sala.

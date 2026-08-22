@@ -1,4 +1,4 @@
-var CACHE_NAME = 'nohayp2p-cache-v5';
+var CACHE_NAME = 'nohayp2p-cache-v6';
 var CACHE_PREFIX = 'nohayp2p-cache-';
 var urlsToCache = [
   'index.html',

@@ -392,6 +392,71 @@ class Toast extends Dialog {
     }
 }
 
+class RoomUI extends Dialog {
+
+    constructor() {
+        super('roomDialog');
+        this.$btn = $('share-room');
+        this.$btn.removeAttribute('hidden');
+        this.$btn.addEventListener('click', e => {
+            e.preventDefault();
+            this._onClick();
+        });
+        this.$el.querySelector('#copyRoomLink').addEventListener('click', e => this._copy());
+        this.$el.querySelector('#leaveRoom').addEventListener('click', e => this._leave());
+        // after creating a room we reload with the hash set; show the link once
+        if (this._room() && sessionStorage.getItem('nohayp2p-room-created')) {
+            sessionStorage.removeItem('nohayp2p-room-created');
+            this._showLink();
+        }
+    }
+
+    _room() {
+        const m = location.hash.match(/room=([a-z0-9-]{6,64})/i);
+        return m ? m[1].toLowerCase() : null;
+    }
+
+    _link() {
+        return location.origin + location.pathname + '#room=' + this._room();
+    }
+
+    _onClick() {
+        if (this._room()) {
+            this._showLink();
+            return;
+        }
+        // create a room: set the hash and reload; the peer id survives in
+        // localStorage, so the identity is kept across the reload
+        sessionStorage.setItem('nohayp2p-room-created', '1');
+        location.hash = 'room=' + this._generateCode();
+        location.reload();
+    }
+
+    _showLink() {
+        this.$el.querySelector('#roomLink').textContent = this._link();
+        this.show();
+        this._copy();
+    }
+
+    _copy() {
+        navigator.clipboard.writeText(this._link())
+            .then(_ => Events.fire('notify-user', 'Enlace copiado al portapapeles'))
+            .catch(_ => {}); // may fail without a user gesture; the link is visible anyway
+    }
+
+    _leave() {
+        location.hash = '';
+        location.reload();
+    }
+
+    _generateCode() {
+        const bytes = crypto.getRandomValues(new Uint8Array(8));
+        let code = '';
+        for (let i = 0; i < bytes.length; i++) code += (bytes[i] % 36).toString(36);
+        return code; // 8 random base36 chars
+    }
+}
+
 
 class Notifications {
 
@@ -539,6 +604,7 @@ class NoHayP2P {
             const notifications = new Notifications();
             const networkStatusUI = new NetworkStatusUI();
             const webShareTargetUI = new WebShareTargetUI();
+            const roomUI = new RoomUI();
         });
     }
 }
