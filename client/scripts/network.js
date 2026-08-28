@@ -115,6 +115,9 @@ class Peer {
         this._peerId = peerId;
         this._filesQueue = [];
         this._busy = false;
+        this._chunker = null;
+        this._transferMeta = null;
+        this._pendingChunks = null;
     }
 
     sendJSON(message) {
@@ -137,6 +140,7 @@ class Peer {
     }
 
     _sendFile(file) {
+        this._transferMeta = { name: file.name, mime: file.type, size: file.size };
         this.sendJSON({
             type: 'header',
             name: file.name,
@@ -192,21 +196,39 @@ class Peer {
             case 'text':
                 this._onTextReceived(message);
                 break;
+            case 'resume':
+                this._onResumeRequest(message);
+                break;
+            case 'resume-info':
+                this._onResumeInfo(message);
+                break;
         }
     }
 
-    _onFileHeader(header) {
+    async _onFileHeader(header) {
         this._lastProgress = 0;
-        this._digester = new FileDigester({
+        // chunks may arrive before the async digester creation resolves
+        this._pendingChunks = [];
+        if (this._digester && this._digester._writable) {
+            await this._digester._writeQueue;
+            await this._digester._writable.close();
+        }
+        this._digester = await FileDigester.create({
             name: header.name,
             mime: header.mime,
             size: header.size
-        }, file => this._onFileReceived(file));
+        }, file => this._onFileReceived(file), this._peerId);
+        const pending = this._pendingChunks;
+        this._pendingChunks = null;
+        pending.forEach(chunk => this._onChunkReceived(chunk));
     }
 
     _onChunkReceived(chunk) {
         if(!chunk.byteLength) return;
-        
+        if (this._pendingChunks) {
+            this._pendingChunks.push(chunk);
+            return;
+        }
         this._digester.unchunk(chunk);
         const progress = this._digester.progress;
         this._onDownloadProgress(progress);
@@ -229,9 +251,54 @@ class Peer {
     _onTransferCompleted() {
         this._onDownloadProgress(1);
         this._reader = null;
+        this._chunker = null;
+        this._transferMeta = null;
         this._busy = false;
         this._dequeueFile();
         Events.fire('notify-user', 'File transfer completed.');
+    }
+
+    // Sender asks (after a channel reopen) how much of the current file the
+    // receiver already has, so the transfer can resume instead of restarting.
+    async _onResumeRequest(message) {
+        const meta = { name: message.name, mime: message.mime, size: message.size };
+        let offset = 0;
+        if (this._digester && !this._digester._writable
+            && this._digester._name === meta.name && this._digester._size === meta.size) {
+            // in-memory digester from the still-open session: drop the incomplete partition
+            offset = Math.floor(this._digester._bytesReceived / PARTITION_SIZE) * PARTITION_SIZE;
+            this._digester._buffer.length = offset / 64000;
+            this._digester._bytesReceived = offset;
+            this._digester.progress = meta.size ? offset / meta.size : 0;
+        } else {
+            if (this._digester && this._digester._writable) {
+                // flush and close the previous OPFS writer before reopening it
+                await this._digester._writeQueue;
+                await this._digester._writable.close();
+                this._digester._writable = null;
+            }
+            const resumed = await FileDigester.resume(meta, file => this._onFileReceived(file), this._peerId);
+            this._digester = resumed.digester;
+            offset = resumed.offset;
+        }
+        this._lastProgress = 0;
+        this._pendingChunks = null; // stragglers from the old channel are duplicates of the dropped tail
+        this.sendJSON({ type: 'resume-info', offset: offset });
+        if (offset > 0) this._sendProgress(offset / meta.size);
+        if (offset >= meta.size && meta.size > 0) {
+            // already complete on disk: finalize and confirm without receiving more
+            this._digester._writeQueue.then(() => this._digester._finalize());
+        }
+    }
+
+    // Receiver answered a resume request: seek the chunker and keep sending.
+    _onResumeInfo(message) {
+        if (!this._chunker || !this._transferMeta) return;
+        const offset = message.offset || 0;
+        if (offset >= this._transferMeta.size) return; // receiver has it all; it will finalize and confirm
+        if (offset > 0) this._onDownloadProgress(offset / this._transferMeta.size);
+        this._chunker.seekTo(offset);
+        this._chunker.nextPartition();
     }
 
     sendText(text) {
@@ -317,11 +384,21 @@ class RTCPeer extends Peer {
         channel.onmessage = e => this._onMessage(e.data);
         channel.onclose = e => this._onChannelClosed();
         this._channel = channel;
+        if (this._busy && this._chunker && this._transferMeta) {
+            // channel reopened mid-transfer: ask the receiver how much it
+            // already has instead of restarting from scratch
+            this.sendJSON({ type: 'resume',
+                name: this._transferMeta.name,
+                mime: this._transferMeta.mime,
+                size: this._transferMeta.size
+            });
+        }
     }
 
     _onChannelClosed() {
         console.log('RTC: channel closed', this._peerId);
-        if (!this.isCaller) return;
+        if (this._chunker) this._chunker.abort();
+        if (!this._isCaller) return;
         this._connect(this._peerId, true); // reopen the channel
     }
 
@@ -353,7 +430,7 @@ class RTCPeer extends Peer {
     }
 
     _send(message) {
-        if (!this._channel) return this.refresh();
+        if (!this._channel || this._channel.readyState !== 'open') return this.refresh();
         this._channel.send(message);
     }
 
@@ -439,6 +516,11 @@ class WSPeer {
     }
 }
 
+// Partition size as actually produced by FileChunker (16 chunks of 64 KB).
+// Resume offsets are aligned to this boundary so sender and receiver agree
+// on chunk order.
+const PARTITION_SIZE = Math.ceil(1e6 / 64000) * 64000;
+
 class FileChunker {
 
     constructor(file, onChunk, onPartitionEnd) {
@@ -451,6 +533,17 @@ class FileChunker {
         this._onPartitionEnd = onPartitionEnd;
         this._reader = new FileReader();
         this._reader.addEventListener('load', e => this._onChunkRead(e.target.result));
+        this._aborted = false;
+    }
+
+    seekTo(offset) {
+        this._offset = offset;
+        this._partitionSize = 0;
+        this._aborted = false;
+    }
+
+    abort() {
+        this._aborted = true;
     }
 
     nextPartition() {
@@ -464,6 +557,7 @@ class FileChunker {
     }
 
     _onChunkRead(chunk) {
+        if (this._aborted) return;
         this._offset += chunk.byteLength;
         this._partitionSize += chunk.byteLength;
         this._onChunk(chunk);
@@ -502,18 +596,78 @@ class FileDigester {
         this._mime = meta.mime || 'application/octet-stream';
         this._name = meta.name;
         this._callback = callback;
+        this._writable = null;    // OPFS writable stream, when available
+        this._fileHandle = null;
+        this._writeQueue = Promise.resolve();
+        this.progress = 0;
+    }
+
+    // Stores the incoming file in OPFS (origin private file system) so a
+    // partial download survives a page reload. Falls back to an in-memory
+    // buffer when OPFS is unavailable (older browsers).
+    static async create(meta, callback, peerId) {
+        const digester = new FileDigester(meta, callback);
+        if (!FileDigester._opfsSupported()) return digester;
+        try {
+            const dir = await navigator.storage.getDirectory();
+            // overwrites any stale partial file from a previous attempt
+            digester._fileHandle = await dir.getFileHandle(FileDigester._key(meta, peerId), { create: true });
+            digester._writable = await digester._fileHandle.createWritable();
+        } catch (e) {
+            console.warn('FileDigester: OPFS unavailable, receiving in memory', e);
+        }
+        return digester;
+    }
+
+    // Resumes a previous partial download from OPFS. Returns { digester, offset }
+    // with offset aligned down to a partition boundary (the incomplete tail is
+    // dropped, the sender re-sends it).
+    static async resume(meta, callback, peerId) {
+        const digester = new FileDigester(meta, callback);
+        let offset = 0;
+        if (FileDigester._opfsSupported()) {
+            try {
+                const dir = await navigator.storage.getDirectory();
+                digester._fileHandle = await dir.getFileHandle(FileDigester._key(meta, peerId), { create: true });
+                const file = await digester._fileHandle.getFile();
+                offset = Math.floor(file.size / PARTITION_SIZE) * PARTITION_SIZE;
+                digester._writable = await digester._fileHandle.createWritable({ keepExistingData: true });
+                if (file.size > offset) await digester._writable.truncate(offset);
+                digester._bytesReceived = offset;
+                digester.progress = digester._size ? offset / digester._size : 0;
+            } catch (e) {
+                console.warn('FileDigester: OPFS unavailable, receiving in memory', e);
+            }
+        }
+        return { digester: digester, offset: offset };
     }
 
     unchunk(chunk) {
-        this._buffer.push(chunk);
+        if (this._writable) {
+            this._writeQueue = this._writeQueue.then(() => this._writable.write(chunk));
+        } else {
+            this._buffer.push(chunk);
+        }
         this._bytesReceived += chunk.byteLength || chunk.size;
-        const totalChunks = this._buffer.length;
         this.progress = this._bytesReceived / this._size;
         if (isNaN(this.progress)) this.progress = 1
 
         if (this._bytesReceived < this._size) return;
-        // we are done
-        let blob = new Blob(this._buffer, { type: this._mime });
+        // we are done: flush pending writes, then finalize
+        this._writeQueue = this._writeQueue.then(() => this._finalize());
+    }
+
+    async _finalize() {
+        let blob;
+        if (this._writable) {
+            await this._writable.close();
+            this._writable = null;
+            // keep the .part file: the returned File references it on disk
+            blob = await this._fileHandle.getFile();
+        } else {
+            blob = new Blob(this._buffer, { type: this._mime });
+            this._buffer = null; // Allow GC of the received buffer
+        }
         this._callback({
             name: this._name,
             mime: this._mime,
@@ -522,6 +676,44 @@ class FileDigester {
         });
     }
 
+    static _key(meta, peerId) {
+        return 'nohayp2p-' + hashCodeString(peerId + '|' + meta.name + '|' + meta.size) + '.part';
+    }
+
+    static _opfsSupported() {
+        return !!(navigator.storage && navigator.storage.getDirectory);
+    }
+
+    // Deletes partial downloads older than 24 h. Called once per page load.
+    static cleanup() {
+        if (FileDigester._cleanedUp) return;
+        FileDigester._cleanedUp = true;
+        if (!FileDigester._opfsSupported()) return;
+        (async () => {
+            try {
+                const dir = await navigator.storage.getDirectory();
+                const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+                for await (const [name, handle] of dir.entries()) {
+                    if (!name.startsWith('nohayp2p-') || !name.endsWith('.part')) continue;
+                    try {
+                        const file = await handle.getFile();
+                        if (file.lastModified < dayAgo) await dir.removeEntry(name);
+                    } catch (e) { /* ignore individual entries */ }
+                }
+            } catch (e) { /* entries() unsupported (old Safari) etc. */ }
+        })();
+    }
+
+}
+
+// Java-style hashCode, used to derive short OPFS file names
+function hashCodeString(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+    }
+    return Math.abs(hash).toString(36);
 }
 
 class Events {
@@ -545,3 +737,6 @@ RTCPeer.config = {
         urls: 'stun:stun.l.google.com:19302'
     }]
 }
+
+// delete partial downloads older than 24 h (fire and forget)
+FileDigester.cleanup();

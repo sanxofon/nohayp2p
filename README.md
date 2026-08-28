@@ -21,6 +21,7 @@ También puedes enviarte archivos a ti mismo entre tus propios dispositivos: abr
 - Mensajes de texto instantáneos entre dispositivos.
 - Salas por enlace: comparte archivos también con dispositivos en otras redes o ciudades.
 - Las transferencias van cifradas y directas entre tus dispositivos.
+- Si una descarga se interrumpe (se cae el Wi-Fi, recargas la página…), se reanuda donde quedó en vez de empezar de cero.
 - Se puede instalar como app (PWA) desde el menú del navegador: "Añadir a pantalla de inicio".
 - Sin cuentas, sin configuración, sin líos.
 
